@@ -13,6 +13,21 @@ import httpx
 
 HEADERS = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
 OFFICIAL_SUFFIXES = ('ifce.edu.br', 'gov.br')
+CAMPUS_PAGES = {
+    'fortaleza': [
+        ('Biblioteca Waldyr Diogo de Siqueira — IFCE Fortaleza',
+         'https://portal.ifce.edu.br/campus/fortaleza/biblioteca-waldyr-diogo-de-siqueira'),
+        ('Biblioteca Waldyr Diogo de Siqueira — acervo IFCE',
+         'https://acervo.ifce.edu.br/fortaleza/biblioteca-waldyr-diogo-de-siqueira'),
+    ],
+    'juazeiro do norte': [
+        ('Biblioteca Carmem Helena Machado Guerreiro Sales — IFCE Juazeiro do Norte',
+         'https://portal.ifce.edu.br/campus/juazeirodonorte/biblioteca-carmem-helena-machado-guerreiro-sales/'),
+    ],
+    'acopiara': [
+        ('Biblioteca — IFCE Acopiara', 'https://portal.ifce.edu.br/campus/acopiara/'),
+    ],
+}
 _cache: dict[str, tuple[float, list[dict]]] = {}
 CACHE_TTL = 3600
 
@@ -60,21 +75,33 @@ def search_web(query: str, campus: str) -> list[dict]:
     if cached and time.time() - cached[0] < CACHE_TTL:
         return cached[1]
     search_query = f'{query} biblioteca IFCE {campus}'
+    chosen: list[dict] = []
     try:
         with httpx.Client(headers=HEADERS, timeout=15.0) as http:
-            response = http.get(
-                'https://search.brave.com/search',
-                params={'q': search_query, 'source': 'web', 'country': 'br', 'search_lang': 'pt'},
-            )
-            if response.status_code != 200:
-                return []
-            results = _parse_results(response.text)
-            official = [r for r in results if any(r['url'].split('/')[2].endswith(s) for s in OFFICIAL_SUFFIXES)]
-            chosen = (official or results)[:4]
-            for item in chosen[:2]:
+            # Páginas oficiais conhecidas do campus: fonte primária, sempre lidas.
+            for title, url in CAMPUS_PAGES.get(campus, []):
+                text = _fetch_page_text(http, url)
+                if text:
+                    chosen.append({'title': title, 'url': url, 'snippet': text[:400], 'page_text': text})
+            # Busca pública complementar (pode ser bloqueada em alguns servidores).
+            try:
+                response = http.get(
+                    'https://search.brave.com/search',
+                    params={'q': search_query, 'source': 'web', 'country': 'br', 'search_lang': 'pt'},
+                )
+                results = _parse_results(response.text) if response.status_code == 200 else []
+            except httpx.HTTPError:
+                results = []
+            known = {c['url'] for c in chosen}
+            official = [r for r in results
+                        if any(r['url'].split('/')[2].endswith(s) for s in OFFICIAL_SUFFIXES)
+                        and r['url'] not in known]
+            for item in (official or [r for r in results if r['url'] not in known])[:2]:
                 if any(item['url'].split('/')[2].endswith(s) for s in OFFICIAL_SUFFIXES):
                     item['page_text'] = _fetch_page_text(http, item['url'])
+                chosen.append(item)
     except httpx.HTTPError:
-        return []
+        pass
+    chosen = chosen[:4]
     _cache[cache_key] = (time.time(), chosen)
     return chosen
