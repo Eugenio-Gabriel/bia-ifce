@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, Header, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select, text, func
@@ -32,8 +33,14 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title='Bibliobot 2.0 API', version='0.3.0', lifespan=lifespan,
+app = FastAPI(title='Bia API', version='0.3.0', lifespan=lifespan,
               docs_url=None, redoc_url=None)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip() for o in os.getenv('ALLOWED_ORIGINS', 'https://eugenio-gabriel.github.io').split(',') if o.strip()],
+    allow_methods=['GET', 'POST'],
+    allow_headers=['Content-Type', 'Authorization'],
+)
 
 
 @app.exception_handler(RuntimeError)

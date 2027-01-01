@@ -64,7 +64,7 @@ function Chat({onAdmin}: {onAdmin: () => void}) {
     setConvs(prev=>prev.map(c=>c.id===id?{...c,messages:[...c.messages,msg],campus:newCampus||c.campus,updatedAt:Date.now()}:c));
   }
   async function ask(_id:string, question:string, useCampus:string, history:Msg[]){
-    const res = await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
+    const res = await fetch(`${import.meta.env.VITE_API_BASE ?? ''}/api/chat`,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({campus:useCampus||undefined,message:question,history:history.map(m=>({role:m.role,content:m.content})).slice(-6)})});
     return jsonResponse(res);
   }
@@ -196,7 +196,7 @@ function Admin({onExit}: {onExit:()=>void}) {
   const [supersedes,setSupersedes] = useState(0);
 
   async function call(url: string, method='GET', body?: BodyInit) {
-    return jsonResponse(await fetch(url, {method, headers:{Authorization:`Bearer ${token}`}, body}));
+    return jsonResponse(await fetch(`${import.meta.env.VITE_API_BASE ?? ''}${url}`, {method, headers:{Authorization:`Bearer ${token}`}, body}));
   }
   async function load() {
     try {const response = await call('/api/admin/documents'); setDocs(response.documents); setAuthed(true); setError('');}
