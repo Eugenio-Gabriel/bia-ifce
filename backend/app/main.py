@@ -37,7 +37,7 @@ app = FastAPI(title='Bia API', version='0.3.0', lifespan=lifespan,
               docs_url=None, redoc_url=None)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[o.strip() for o in os.getenv('ALLOWED_ORIGINS', 'https://eugenio-gabriel.github.io').split(',') if o.strip()],
+    allow_origins=[o.strip() for o in os.getenv('ALLOWED_ORIGINS', 'https://bia-ia.github.io,https://eugenio-gabriel.github.io').split(',') if o.strip()],
     allow_methods=['GET', 'POST'],
     allow_headers=['Content-Type', 'Authorization'],
 )
