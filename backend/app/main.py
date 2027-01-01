@@ -20,7 +20,7 @@ from .knowledge import extract_pages, make_chunks, validate_file
 from .models import Document, DocumentChunk, AuditEvent
 from .policy import (
     CAMPUS_OPTIONS, CAMPUS_QUESTION, CAPABILITIES, NO_SOURCE,
-    normalize_campus, is_capabilities_question, no_source_for_campus, infer_campus_from_message, is_only_campus_information,
+    normalize_campus, is_capabilities_question, IDENTITY, is_identity_question, no_source_for_campus, infer_campus_from_message, is_only_campus_information,
 )
 
 
@@ -75,6 +75,8 @@ def campuses():
 def chat(data: ChatRequest, session: Session = Depends(get_session)):
     if is_capabilities_question(data.message):
         return {'answer': CAPABILITIES, 'sources': []}
+    if is_identity_question(data.message):
+        return {'answer': IDENTITY, 'sources': []}
     campus = normalize_campus(data.campus) or infer_campus_from_message(data.message)
     if not campus:
         return {'answer': CAMPUS_QUESTION, 'sources': [], 'needs_campus': True}

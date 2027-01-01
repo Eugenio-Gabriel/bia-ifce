@@ -68,7 +68,7 @@ def is_only_campus_information(message: str, campus: str) -> bool:
 
 def is_capabilities_question(message: str) -> bool:
     text = normalize(message)
-    patterns = ('o que voce pode fazer', 'quais sao suas funcionalidades', 'quais suas funcionalidades',
+    patterns = ('o que voce pode fazer', 'o que vc pode fazer', 'o que voce faz', 'o que vc faz', 'quais sao suas funcionalidades', 'quais suas funcionalidades',
                 'como voce pode me ajudar', 'como pode me ajudar', 'o que o bibliobot faz', 'o que a bia faz',
                 'para que voce serve', 'quais servicos voce oferece')
     return any(p in text for p in patterns)
@@ -98,3 +98,20 @@ Faça referências no texto no formato [1], [2] etc, apenas se de fato usar cada
 Não peça senhas, matrícula, CPF, nem dados pessoais para responder. Não execute tarefas em sistemas institucionais.
 Para Fortaleza, o canal indicado pelo projeto é https://www.instagram.com/biblioifcefortaleza/. Para Juazeiro do Norte, a página informada é https://portal.ifce.edu.br/campus/juazeirodonorte/biblioteca-carmem-helena-machado-guerreiro-sales/. Trate páginas e horários como sujeitos a atualização.
 '''
+
+
+IDENTITY = (
+    'Eu sou a Bia, assistente virtual das bibliotecas do IFCE. '
+    'Fui criada para orientar estudantes, servidores e a comunidade sobre o funcionamento das bibliotecas, '
+    'empréstimos e serviços, pesquisa acadêmica, bases científicas e normalização de trabalhos, '
+    'sempre a partir dos documentos oficiais de cada campus. '
+    'Não sou bibliotecária, não acesso dados pessoais e não realizo empréstimos ou reservas.'
+)
+
+def is_identity_question(message: str) -> bool:
+    text = normalize(message)
+    patterns = ('quem e voce', 'quem e vc', 'quem foi seu criador', 'quem te criou', 'quem criou voce',
+                'quem criou vc', 'quem escreveu seu codigo', 'quem fez voce', 'quem fez vc',
+                'qual seu nome', 'como voce se chama', 'voce e uma ia', 'vc e uma ia',
+                'perguntei sobre voce', 'perguntei sobre vc', 'sobre voce', 'sobre vc')
+    return any(p in text for p in patterns)
