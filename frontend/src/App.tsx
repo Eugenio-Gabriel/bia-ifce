@@ -165,7 +165,7 @@ function Chat({onAdmin}: {onAdmin: () => void}) {
       </header>
       <main className="chat-main">
         {messages.length===0 && <section className="hero">
-          <img className="bia-logo" src="/bia-logo.jpg" alt="Bia, assistente virtual das bibliotecas do IFCE"/>
+          <img className="bia-logo" src={`${import.meta.env.BASE_URL}bia-logo.jpg`} alt="Bia, assistente virtual das bibliotecas do IFCE"/>
           <p className="hero-sub">Oi, eu sou a Bia. Tire dúvidas sobre as bibliotecas do IFCE, serviços, trabalhos acadêmicos e bases científicas.</p>
           <div className="suggestions"><div className="suggestions-label">Algumas perguntas para começar</div>
             <div className="suggest-grid">{STARS.map((s,i)=><button key={s} className="suggest" onClick={()=>void send(s)}>
@@ -174,7 +174,7 @@ function Chat({onAdmin}: {onAdmin: () => void}) {
         </section>}
         <section className="conversation" aria-label="Conversa com a Bia" aria-live="polite">
           {messages.map((m,i)=><article key={i} className={`chat-bubble ${m.role}`}>
-            {m.role==='assistant' && <img className="avatar-img" src="/bia-logo.jpg" alt=""/>}
+            {m.role==='assistant' && <img className="avatar-img" src={`${import.meta.env.BASE_URL}bia-logo.jpg`} alt=""/>}
             <div className="bubble-body"><div className="bubble-role">{m.role==='user'?'Você':'Bia'}</div><div className="bubble-text">{m.role==='assistant' ? <Markdown text={m.content}/> : m.content}</div>
             {m.sources && m.sources.length>0 && <div className="sources"><div className="sources-title">Fontes recuperadas</div>
               {m.sources.map(s=><div key={s.id} className="source"><span>[{s.id}] {s.title} {s.page?`· p. ${s.page}`:''}</span>
