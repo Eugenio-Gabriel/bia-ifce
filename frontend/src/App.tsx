@@ -1,4 +1,4 @@
-import { useState, type FormEvent, useRef, useEffect } from 'react';
+import { useState, type FormEvent, type ReactNode, useRef, useEffect } from 'react';
 import {
   BookOpen, Bot, Send, Settings, ChevronRight, ExternalLink, ShieldCheck,
   UploadCloud, LibraryBig, LoaderCircle, AlertCircle, CircleCheck, ArrowLeft,
@@ -13,8 +13,52 @@ const API_ERROR = 'Não foi possível conectar ao serviço. Verifique se o servi
 
 async function jsonResponse(res: Response) {
   const payload = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(payload.detail || `Erro HTTP ${res.status}`);
+  if (!res.ok) {
+    const detail = payload.detail;
+    const message = typeof detail === 'string' ? detail
+      : 'Não foi possível gerar a resposta agora. Tente novamente em instantes.';
+    throw new Error(message);
+  }
   return payload;
+}
+
+function renderInline(text: string, keyPrefix: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\(https?:\/\/[^)]+\)|`[^`]+`)/g);
+  return parts.map((part, i) => {
+    const key = `${keyPrefix}-${i}`;
+    if (part.startsWith('**') && part.endsWith('**')) return <strong key={key}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) return <em key={key}>{part.slice(1, -1)}</em>;
+    if (part.startsWith('`') && part.endsWith('`')) return <code key={key}>{part.slice(1, -1)}</code>;
+    const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);
+    if (link) return <a key={key} href={link[2]} target="_blank" rel="noreferrer">{link[1]}</a>;
+    return <span key={key}>{part}</span>;
+  });
+}
+
+function Markdown({text}: {text: string}) {
+  const lines = text.split('\n');
+  const blocks: ReactNode[] = [];
+  let list: {ordered: boolean; items: string[]} | null = null;
+  const flushList = () => {
+    if (!list) return;
+    const items = list.items.map((item, i) => <li key={i}>{renderInline(item, `li${blocks.length}-${i}`)}</li>);
+    blocks.push(list.ordered ? <ol key={blocks.length} className="md-list">{items}</ol>
+                             : <ul key={blocks.length} className="md-list">{items}</ul>);
+    list = null;
+  };
+  lines.forEach((raw, idx) => {
+    const line = raw.trim();
+    const heading = line.match(/^#{1,4}\s+(.*)$/);
+    const ordered = line.match(/^\d+[.)]\s+(.*)$/);
+    const bullet = line.match(/^[-*•]\s+(.*)$/);
+    if (heading) { flushList(); blocks.push(<div key={idx} className="md-heading">{renderInline(heading[1], `h${idx}`)}</div>); }
+    else if (ordered) { if (!list?.ordered) { flushList(); list = {ordered: true, items: []}; } list.items.push(ordered[1]); }
+    else if (bullet) { if (list?.ordered !== false) { flushList(); list = {ordered: false, items: []}; } list.items.push(bullet[1]); }
+    else if (line) { flushList(); blocks.push(<p key={idx} className="md-p">{renderInline(line, `p${idx}`)}</p>); }
+    else flushList();
+  });
+  flushList();
+  return <div className="md">{blocks}</div>;
 }
 
 function App() {
@@ -65,7 +109,7 @@ function Chat({onAdmin}: {onAdmin: () => void}) {
   }
   async function ask(_id:string, question:string, useCampus:string, history:Msg[]){
     const res = await fetch(`${import.meta.env.VITE_API_BASE ?? ''}/api/chat`,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({campus:useCampus||undefined,message:question,history:history.map(m=>({role:m.role,content:m.content})).slice(-6)})});
+      body:JSON.stringify({campus:useCampus||undefined,message:question,history:history.map(m=>({role:m.role,content:m.content.slice(0,1200)})).slice(-6)})});
     return jsonResponse(res);
   }
   async function send(text=input){
@@ -131,7 +175,7 @@ function Chat({onAdmin}: {onAdmin: () => void}) {
         <section className="conversation" aria-label="Conversa com a Bia" aria-live="polite">
           {messages.map((m,i)=><article key={i} className={`chat-bubble ${m.role}`}>
             {m.role==='assistant' && <img className="avatar-img" src="/bia-logo.jpg" alt=""/>}
-            <div className="bubble-body"><div className="bubble-role">{m.role==='user'?'Você':'Bia'}</div><div className="bubble-text">{m.content}</div>
+            <div className="bubble-body"><div className="bubble-role">{m.role==='user'?'Você':'Bia'}</div><div className="bubble-text">{m.role==='assistant' ? <Markdown text={m.content}/> : m.content}</div>
             {m.sources && m.sources.length>0 && <div className="sources"><div className="sources-title">Fontes recuperadas</div>
               {m.sources.map(s=><div key={s.id} className="source"><span>[{s.id}] {s.title} {s.page?`· p. ${s.page}`:''}</span>
                 {s.url?.startsWith('https://') && <a target="_blank" rel="noopener noreferrer" href={s.url} aria-label={`Abrir fonte ${s.title}`}><ExternalLink size={14}/></a>}

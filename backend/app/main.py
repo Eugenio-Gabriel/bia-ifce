@@ -51,7 +51,7 @@ async def handle_runtime_error(_: Request, exc: RuntimeError):
 
 class Message(BaseModel):
     role: str = Field(pattern='^(user|assistant)$')
-    content: str = Field(max_length=1500)
+    content: str = Field(max_length=8000)
 
 
 class ChatRequest(BaseModel):
