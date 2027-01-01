@@ -82,10 +82,6 @@ def chat(data: ChatRequest, session: Session = Depends(get_session)):
         return {'answer': CAMPUS_QUESTION, 'sources': [], 'needs_campus': True}
     if is_only_campus_information(data.message, campus):
         return {'answer': f'Entendi! Vou considerar o campus {campus.title()} nesta conversa. Qual é sua dúvida?', 'sources': [], 'campus': campus}
-    available = session.scalar(select(func.count(Document.id)).where(
-        Document.status == 'published', Document.campus.in_(['geral', campus])))
-    if not available:
-        return {'answer': no_source_for_campus(campus), 'sources': [], 'campus': campus}
     try:
         result = answer_question(session, campus, data.message, [h.model_dump() for h in data.history])
         result['campus'] = campus
