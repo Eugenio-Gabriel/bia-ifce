@@ -7,4 +7,4 @@ COPY app/ ./app/
 RUN useradd --uid 10001 --create-home appuser && mkdir -p /data/uploads && chown -R appuser /data
 USER appuser
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1"]
