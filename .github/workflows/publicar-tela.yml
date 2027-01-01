@@ -29,6 +29,7 @@ jobs:
         working-directory: frontend
         env:
           VITE_BASE: /bia-ifce/
+          VITE_API_BASE: https://bia-ifce-api.onrender.com
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
