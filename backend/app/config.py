@@ -6,7 +6,7 @@ from dataclasses import dataclass
 class Settings:
     database_url: str = os.getenv('DATABASE_URL', 'postgresql+psycopg://bibliobot:bibliobot@localhost:5432/bibliobot')
     gemini_api_key: str = os.getenv('GEMINI_API_KEY', '')
-    chat_model: str = os.getenv('GEMINI_CHAT_MODEL', 'gemini-3.1-flash-lite')
+    chat_model: str = os.getenv('GEMINI_CHAT_MODEL', 'gemini-3.8-flash')
     embedding_model: str = os.getenv('GEMINI_EMBEDDING_MODEL', 'gemini-embedding-001')
     admin_token: str = os.getenv('ADMIN_TOKEN', '')
     upload_dir: str = os.getenv('UPLOAD_DIR', '/data/uploads')

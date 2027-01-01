@@ -89,12 +89,24 @@ def embeddings_for(texts: list[str], task_type: str = 'RETRIEVAL_DOCUMENT') -> l
             result.append(_normalize_vector(element.get('values') or []))
     return result
 
+FALLBACK_MODELS = ('gemini-3.5-flash-lite', 'gemini-3.1-flash-lite')
+
+
 def generate_text(prompt: str, system_instruction: str) -> str:
-    data = _post(settings.chat_model, 'generateContent', {
+    payload = {
         'systemInstruction': {'parts': [{'text': system_instruction}]},
         'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
-        'generationConfig': {'maxOutputTokens': 1000},
-    })
+        'generationConfig': {'maxOutputTokens': 1600, 'temperature': 0.7},
+    }
+    last_error: Exception | None = None
+    for model in (settings.chat_model, *FALLBACK_MODELS):
+        try:
+            data = _post(model, 'generateContent', payload)
+            break
+        except GeminiUnavailable as exc:  # cota ou indisponibilidade: tenta o próximo
+            last_error = exc
+    else:
+        raise last_error or GeminiUnavailable('Nenhum modelo Gemini respondeu.')
     candidates = data.get('candidates') or []
     if not candidates:
         raise GeminiUnavailable('O Gemini não retornou candidatos de resposta.')

@@ -13,6 +13,11 @@ import httpx
 
 HEADERS = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
 OFFICIAL_SUFFIXES = ('ifce.edu.br', 'gov.br')
+CAMPUS_HOME = {
+    'fortaleza': 'https://portal.ifce.edu.br/campus/fortaleza/',
+    'juazeiro do norte': 'https://portal.ifce.edu.br/campus/juazeirodonorte/',
+    'acopiara': 'https://portal.ifce.edu.br/campus/acopiara/',
+}
 CAMPUS_PAGES = {
     'fortaleza': [
         ('Biblioteca Waldyr Diogo de Siqueira — IFCE Fortaleza',
@@ -68,6 +73,39 @@ def _fetch_page_text(http: httpx.Client, url: str, limit: int = 5000) -> str:
         return ''
 
 
+def _discover_official_pages(http: httpx.Client, campus: str, query: str, known: set) -> list[dict]:
+    """Segue links do portal do campus que combinam com a pergunta (calendário, horário...)."""
+    home = CAMPUS_HOME.get(campus)
+    if not home:
+        return []
+    try:
+        response = http.get(home, timeout=12.0, follow_redirects=True)
+        if response.status_code != 200:
+            return []
+    except httpx.HTTPError:
+        return []
+    import unicodedata
+    def norm(text: str) -> str:
+        return ''.join(c for c in unicodedata.normalize('NFKD', text) if not unicodedata.combining(c)).lower()
+    words = {w for w in re.findall(r'[a-z]{4,}', norm(query))}
+    scored = []
+    for href, label in re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', response.text, flags=re.S | re.I):
+        url = href if href.startswith('http') else 'https://portal.ifce.edu.br' + href
+        if url in known or 'ifce.edu.br' not in url or url.endswith(('.pdf', '.jpg', '.png')):
+            continue
+        text = norm(_strip_tags(label) + ' ' + url)
+        score = sum(1 for w in words if w in text)
+        if score:
+            scored.append((score, _strip_tags(label) or url, url))
+    found = []
+    for _, title, url in sorted(scored, reverse=True)[:3]:
+        text = _fetch_page_text(http, url)
+        if text:
+            found.append({'title': title, 'url': url, 'snippet': text[:400], 'page_text': text})
+            known.add(url)
+    return found
+
+
 def search_web(query: str, campus: str) -> list[dict]:
     """Retorna até 4 fontes web relevantes, oficiais primeiro, com texto da página."""
     cache_key = f'{campus}|{query.lower().strip()}'
@@ -93,6 +131,7 @@ def search_web(query: str, campus: str) -> list[dict]:
             except httpx.HTTPError:
                 results = []
             known = {c['url'] for c in chosen}
+            chosen.extend(_discover_official_pages(http, campus, query, known))
             official = [r for r in results
                         if any(r['url'].split('/')[2].endswith(s) for s in OFFICIAL_SUFFIXES)
                         and r['url'] not in known]
@@ -102,6 +141,6 @@ def search_web(query: str, campus: str) -> list[dict]:
                 chosen.append(item)
     except httpx.HTTPError:
         pass
-    chosen = chosen[:4]
+    chosen = chosen[:5]
     _cache[cache_key] = (time.time(), chosen)
     return chosen
