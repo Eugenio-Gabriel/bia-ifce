@@ -106,6 +106,26 @@ def _discover_official_pages(http: httpx.Client, campus: str, query: str, known:
     return found
 
 
+CAMPUS_SLUG = {'fortaleza': 'fortaleza', 'juazeiro do norte': 'juazeirodonorte', 'acopiara': 'acopiara'}
+
+
+def _semester_pages(campus: str) -> list[tuple[str, str]]:
+    """Calendário acadêmico e horários do campus, com o semestre atual calculado."""
+    import datetime
+    slug = CAMPUS_SLUG.get(campus)
+    if not slug:
+        return []
+    today = datetime.date.today()
+    semester = 1 if today.month <= 6 else 2
+    base = f'https://portal.ifce.edu.br/campus/{slug}'
+    return [
+        (f'Calendário acadêmico {today.year}.{semester} — IFCE',
+         f'{base}/estudante/calendario-academico/calendario-academico-{today.year}{semester}'),
+        ('Calendário acadêmico — IFCE', f'{base}/estudante/calendario-academico'),
+        ('Horários de funcionamento — IFCE', f'{base}/campus/horarios-de-funcionamento'),
+    ]
+
+
 def search_web(query: str, campus: str) -> list[dict]:
     """Retorna até 4 fontes web relevantes, oficiais primeiro, com texto da página."""
     cache_key = f'{campus}|{query.lower().strip()}'
@@ -117,7 +137,7 @@ def search_web(query: str, campus: str) -> list[dict]:
     try:
         with httpx.Client(headers=HEADERS, timeout=15.0) as http:
             # Páginas oficiais conhecidas do campus: fonte primária, sempre lidas.
-            for title, url in CAMPUS_PAGES.get(campus, []):
+            for title, url in CAMPUS_PAGES.get(campus, []) + _semester_pages(campus):
                 text = _fetch_page_text(http, url)
                 if text:
                     chosen.append({'title': title, 'url': url, 'snippet': text[:400], 'page_text': text})
@@ -141,6 +161,6 @@ def search_web(query: str, campus: str) -> list[dict]:
                 chosen.append(item)
     except httpx.HTTPError:
         pass
-    chosen = chosen[:5]
+    chosen = chosen[:6]
     _cache[cache_key] = (time.time(), chosen)
     return chosen
