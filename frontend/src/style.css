@@ -61,7 +61,11 @@ button:disabled{opacity:.5;cursor:not-allowed} a{color:var(--green-700)}
 .bubble-text{white-space:pre-wrap;word-break:break-word;color:var(--ink)}
 .sources{margin-top:12px;background:var(--bg-soft);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 .sources-title{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--ink-3);font-weight:700;margin-bottom:6px}
-.source{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink-2);padding:3px 0}
+.source{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--ink-2);padding:3px 0;min-width:0}
+.source span{flex:1;min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.source a{flex:0 0 auto;margin-top:2px}
+.sources{overflow:hidden;max-width:100%}
+.bubble-text a{overflow-wrap:anywhere;word-break:break-word}
 .working{display:flex;gap:8px;align-items:center;color:var(--ink-3);font-size:14px}
 .composer-shell{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 16px 12px}
 .composer{width:min(780px,100%);margin:0 auto;display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid #cfddd2;border-radius:26px;padding:6px 6px 6px 20px;box-shadow:var(--shadow)}
@@ -99,6 +103,8 @@ button:disabled{opacity:.5;cursor:not-allowed} a{color:var(--green-700)}
 @media(max-width:760px){
   .sidebar{position:fixed;z-index:20;left:0;top:0;transform:translateX(-100%);transition:transform .22s ease;box-shadow:0 0 44px rgba(6,61,36,.22)}
   .sidebar.open{transform:none}
+  .sidebar-backdrop{position:fixed;inset:0;z-index:19;background:rgba(6,40,24,.35);border:0;padding:0;cursor:pointer}
+  .side-close{margin-left:auto;font-size:22px;line-height:1}
   .only-mobile{display:flex}
   .suggest-grid{grid-template-columns:1fr}
   .grid-2{grid-template-columns:1fr}
@@ -143,3 +149,5 @@ html[data-motion="reduzido"] *{transition:none!important;animation:none!importan
 .md-list li{margin:.3em 0}
 .md a{color:var(--accent,#1a7f4b);text-decoration:underline;word-break:break-word}
 .md code{background:rgba(127,127,127,.18);padding:.05em .35em;border-radius:.3em}
+.sidebar-backdrop,.side-close{display:none}
+@media(max-width:760px){.sidebar-backdrop{display:block}.side-close{display:block}}
