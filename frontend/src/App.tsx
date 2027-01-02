@@ -26,8 +26,8 @@ function renderInline(text: string, keyPrefix: string) {
   const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\(https?:\/\/[^)]+\)|`[^`]+`)/g);
   return parts.map((part, i) => {
     const key = `${keyPrefix}-${i}`;
-    if (part.startsWith('**') && part.endsWith('**')) return <strong key={key}>{part.slice(2, -2)}</strong>;
-    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) return <em key={key}>{part.slice(1, -1)}</em>;
+    if (part.startsWith('**') && part.endsWith('**')) return <strong key={key}>{renderInline(part.slice(2, -2), key)}</strong>;
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) return <em key={key}>{renderInline(part.slice(1, -1), key)}</em>;
     if (part.startsWith('`') && part.endsWith('`')) return <code key={key}>{part.slice(1, -1)}</code>;
     const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);
     if (link) return <a key={key} href={link[2]} target="_blank" rel="noreferrer">{link[1]}</a>;
@@ -36,7 +36,7 @@ function renderInline(text: string, keyPrefix: string) {
 }
 
 function Markdown({text}: {text: string}) {
-  const lines = text.split('\n');
+  const lines = text.replace(/\]\s*\n\s*\(/g, '](').split('\n');
   const blocks: ReactNode[] = [];
   let list: {ordered: boolean; items: string[]} | null = null;
   const flushList = () => {
@@ -141,8 +141,9 @@ function Chat({onAdmin}: {onAdmin: () => void}) {
   function removeConv(id:string){ setConvs(prev=>prev.filter(c=>c.id!==id)); if(id===activeId) setActiveId(''); }
   function submit(e:FormEvent){e.preventDefault(); void send();}
   return <div className="layout">
+    {sidebarOpen && <button className="sidebar-backdrop" aria-label="Fechar conversas" onClick={()=>setSidebarOpen(false)}/>}
     <aside className={`sidebar ${sidebarOpen?'open':''}`}>
-      <div className="side-brand"><span className="brand-icon"><LibraryBig size={20}/></span><strong>Bia</strong></div>
+      <div className="side-brand"><span className="brand-icon"><LibraryBig size={20}/></span><strong>Bia</strong><button className="conv-del side-close" aria-label="Fechar conversas" onClick={()=>setSidebarOpen(false)}>×</button></div>
       <button className="new-chat" onClick={newChat}><RotateCcw size={15}/> Nova conversa</button>
       <div className="side-label">Conversas anteriores</div>
       <div className="conv-list">
@@ -154,8 +155,8 @@ function Chat({onAdmin}: {onAdmin: () => void}) {
       </div>
       {campus && <div className="side-campus">Campus salvo: <strong>{campus}</strong>
         <button onClick={()=>{setCampus('');localStorage.removeItem(LS_CAMPUS);}}>trocar</button></div>}
-      <button className="link-button" onClick={()=>setSettingsOpen(true)}><Settings size={16}/> Configurações</button>
-      <button className="link-button side-admin" onClick={onAdmin}><Settings size={16}/> Administração</button>
+      <button className="link-button" onClick={()=>{setSidebarOpen(false);setSettingsOpen(true);}}><Settings size={16}/> Configurações</button>
+      <button className="link-button side-admin" onClick={()=>{setSidebarOpen(false);onAdmin();}}><Settings size={16}/> Administração</button>
     </aside>
     <div className="shell main-col">
       <header className="topbar">
